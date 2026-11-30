@@ -37,5 +37,8 @@ or from Python:
 
 ```python
 from secret_paste import Site, render_explainer
-assert Path("frontend/index.html").read_text() == render_explainer(Site.from_mapping(tomllib.load(f)))
+
+assert Path("frontend/index.html").read_text() == render_explainer(
+    Site.from_mapping(tomllib.load(f))
+)
 ```

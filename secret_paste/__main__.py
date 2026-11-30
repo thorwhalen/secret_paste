@@ -28,7 +28,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         current = args.out.read_text(encoding="utf-8") if args.out.exists() else None
         if current != text:
-            print(f"{args.out} is stale: re-render with `secret-paste {args.what} {args.site} -o {args.out}`", file=sys.stderr)
+            print(
+                f"{args.out} is stale: re-render with `secret-paste {args.what} {args.site} -o {args.out}`",
+                file=sys.stderr,
+            )
             return 1
         return 0
     args.out.parent.mkdir(parents=True, exist_ok=True)

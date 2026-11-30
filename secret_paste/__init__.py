@@ -28,16 +28,17 @@ from __future__ import annotations
 import html
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from importlib.resources import files
-from typing import Literal, Mapping
+from typing import Literal
 from urllib.parse import urlsplit
 
 __all__ = [
+    "RENDERERS",
     "Site",
     "render_explainer",
     "render_privatebin_template",
-    "RENDERERS",
 ]
 
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
@@ -68,7 +69,9 @@ class Site:
     og_image: str = ""
 
     def __post_init__(self):
-        for name in ("paste_url", "explainer_url") + (("og_image",) if self.og_image else ()):
+        for name in ("paste_url", "explainer_url") + (
+            ("og_image",) if self.og_image else ()
+        ):
             value = getattr(self, name)
             if not _SAFE_URL.fullmatch(value):
                 raise ValueError(f"{name} must be a plain https URL, got {value!r}")
@@ -78,11 +81,13 @@ class Site:
             raise ValueError(f"voice must be 'I' or 'we', got {self.voice!r}")
 
     @classmethod
-    def from_mapping(cls, data: Mapping) -> "Site":
+    def from_mapping(cls, data: Mapping) -> Site:
         """A ``Site`` from a mapping (a parsed TOML file), refusing unknown keys."""
         known = {f.name for f in fields(cls)}
         if unknown := set(data) - known:
-            raise ValueError(f"unknown site keys {sorted(unknown)}; known: {sorted(known)}")
+            raise ValueError(
+                f"unknown site keys {sorted(unknown)}; known: {sorted(known)}"
+            )
         return cls(**data)
 
 
@@ -107,7 +112,15 @@ def _explainer_values(site: Site) -> dict[str, str]:
     host = parts.hostname or ""
     path = parts.path or "/"
     own_host = path == "/"
-    kicker = " · ".join(p for p in (site.brand, "Secret paste", host + ("" if own_host else path.rstrip("/"))) if p)
+    kicker = " · ".join(
+        p
+        for p in (
+            site.brand,
+            "Secret paste",
+            host + ("" if own_host else path.rstrip("/")),
+        )
+        if p
+    )
     # Say "its own address" only when it is one: a paste under a path shares its origin.
     address_clause = (
         f"on its own address ({e(host)}, so it shares no origin with the other tools on {e(site.site)}), "
@@ -133,7 +146,9 @@ def _explainer_values(site: Site) -> dict[str, str]:
         "paste_path": e(path),
         "address_clause": address_clause,
         "paste_host": e(host),
-        "operator_title": "Me, the operator, being curious" if solo else "Us, the operators, being curious",
+        "operator_title": "Me, the operator, being curious"
+        if solo
+        else "Us, the operators, being curious",
         "operator_can_see": (
             "I can see that a paste exists and how big it is. I can't read it."
             if solo

@@ -27,7 +27,9 @@ def test_explainer_names_no_operator_but_the_site():
     """A site's explainer names its own operator only: nothing in the template may name
     this package's author or host (inoocq's copy is checked for exactly that)."""
     page = render_explainer(Site(**SOLO)).lower()
-    assert "thorwhalen" not in page and "github.com/" not in page.replace("github.com/privatebin", "")
+    assert "thorwhalen" not in page and "github.com/" not in page.replace(
+        "github.com/privatebin", ""
+    )
 
 
 def test_explainer_points_at_the_paste_host():
@@ -39,16 +41,26 @@ def test_explainer_points_at_the_paste_host():
 
 
 def test_a_paste_under_a_path_does_not_claim_its_own_origin():
-    page = render_explainer(Site(**{**SOLO, "paste_url": "https://apps.example.org/paste/"}))
+    page = render_explainer(
+        Site(**{**SOLO, "paste_url": "https://apps.example.org/paste/"})
+    )
     assert "on its own address" not in page
     assert "Secret paste · apps.example.org/paste" in page
     assert "GET /paste/?" in page and "Host: apps.example.org" in page
-    assert "on its own address (secrets.apps.example.org" in render_explainer(Site(**SOLO))
+    assert "on its own address (secrets.apps.example.org" in render_explainer(
+        Site(**SOLO)
+    )
 
 
 def test_team_voice_and_brand():
-    page = render_explainer(Site(**SOLO, voice="we", brand="acme", signin_phrase="an acme sign-in"))
-    assert "Us, the operators" in page and "We looked" in page and "Me, the operator" not in page
+    page = render_explainer(
+        Site(**SOLO, voice="we", brand="acme", signin_phrase="an acme sign-in")
+    )
+    assert (
+        "Us, the operators" in page
+        and "We looked" in page
+        and "Me, the operator" not in page
+    )
     assert "acme · Secret paste" in page
     assert "Creating a paste needs an acme sign-in" in page
 
@@ -62,7 +74,7 @@ def test_caption_fits_its_note():
 
 def test_privatebin_template_links_the_explainer():
     php = render_privatebin_template(Site(**SOLO))
-    assert "href=\"https://apps.example.org/secrets/\"" in php
+    assert 'href="https://apps.example.org/secrets/"' in php
     assert "require __DIR__ . '/bootstrap5.php';" in php
     # never on a page showing a paste: tapping it would navigate away from a burnt paste
     assert "($_SERVER['QUERY_STRING'] ?? '') === ''" in php
