@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "secret_paste"
-version = "0.0.3"
+version = "0.0.4"
 description = "The explainer and the paste-page link around a self-hosted, zero-knowledge secret paste (PrivateBin), rendered per site from one source"
 readme = "README.md"
 license = "MIT"
