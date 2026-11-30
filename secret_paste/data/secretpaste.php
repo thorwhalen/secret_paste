@@ -12,8 +12,10 @@
  * after every image bump (the platforms' end-to-end scripts do). If upstream's file itself
  * is gone, `require` fails the page loudly rather than serving an empty one.
  *
- * The link opens in a new tab: a recipient of a burn-after-reading paste who taps it
- * before copying the secret would otherwise navigate away from the only copy.
+ * The link is on the create page only (no query string), never on a page showing a paste:
+ * a recipient of a burn-after-reading paste who tapped it before copying the secret would
+ * navigate away from the only copy. A new tab is no way out, since PrivateBin's CSP sandbox
+ * has no allow-popups. Upstream's footer link stays on every page, as before.
  *
  * Bootstrap classes only: PrivateBin's CSP allows no inline style or script.
  */
@@ -22,9 +24,11 @@ require __DIR__ . '/bootstrap5.php';
 $secretPastePage = (string) ob_get_clean();
 $secretPasteAnchor = '<section class="container-fluid mt-2">';
 $secretPasteLink = '<p id="secretpaste-howto" class="alert alert-secondary py-2 mb-2">'
-    . '<a class="alert-link" href="{{explainer_url}}" target="_blank" rel="noopener noreferrer">How this works, and what it cannot protect &rarr;</a>'
+    . '<a class="alert-link" href="{{explainer_url}}">How this works, and what it cannot protect &rarr;</a>'
     . '</p>';
-$secretPasteAt = strpos($secretPastePage, $secretPasteAnchor);
+$secretPasteAt = ($_SERVER['QUERY_STRING'] ?? '') === ''
+    ? strpos($secretPastePage, $secretPasteAnchor)
+    : false;
 echo $secretPasteAt === false
     ? $secretPastePage
     : substr_replace($secretPastePage, $secretPasteAnchor . $secretPasteLink, $secretPasteAt, strlen($secretPasteAnchor));

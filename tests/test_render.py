@@ -57,7 +57,8 @@ def test_privatebin_template_links_the_explainer():
     php = render_privatebin_template(Site(**SOLO))
     assert "href=\"https://apps.example.org/secrets/\"" in php
     assert "require __DIR__ . '/bootstrap5.php';" in php
-    assert 'target="_blank" rel="noopener noreferrer"' in php  # never navigate away from a burnt paste
+    # never on a page showing a paste: tapping it would navigate away from a burnt paste
+    assert "($_SERVER['QUERY_STRING'] ?? '') === ''" in php
     assert "{{" not in php
 
 
