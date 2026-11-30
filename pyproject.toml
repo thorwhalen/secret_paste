@@ -32,3 +32,10 @@ include = ["secret_paste", "tests", "README.md", "LICENSE"]
 [tool.pytest.ini_options]
 addopts = "--doctest-modules"
 testpaths = ["secret_paste", "tests"]
+
+[tool.wads.ci]
+project_name = "secret_paste"
+
+[tool.wads.ci.testing]
+# tomllib (the CLI reads a site's TOML) is 3.11+.
+python_versions = ["3.11", "3.12"]
