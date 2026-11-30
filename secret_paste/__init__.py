@@ -43,7 +43,10 @@ __all__ = [
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 # A URL we write into HTML attributes and a PHP single-quoted string: https, a host,
 # an optional plain path. Nothing that needs escaping in either place.
-_SAFE_URL = re.compile(r"^https://[a-z0-9.-]+(?::[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$")
+_SAFE_URL = re.compile(
+    r"https://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+"
+    r"(?::[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?"
+)
 
 
 @dataclass(frozen=True)
@@ -67,7 +70,7 @@ class Site:
     def __post_init__(self):
         for name in ("paste_url", "explainer_url") + (("og_image",) if self.og_image else ()):
             value = getattr(self, name)
-            if not _SAFE_URL.match(value):
+            if not _SAFE_URL.fullmatch(value):
                 raise ValueError(f"{name} must be a plain https URL, got {value!r}")
         if not self.paste_url.endswith("/"):
             raise ValueError(f"paste_url must end with '/', got {self.paste_url!r}")

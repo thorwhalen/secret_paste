@@ -56,7 +56,8 @@ def test_caption_fits_its_note():
 def test_privatebin_template_links_the_explainer():
     php = render_privatebin_template(Site(**SOLO))
     assert "href=\"https://apps.example.org/secrets/\"" in php
-    assert "include __DIR__ . '/bootstrap5.php';" in php
+    assert "require __DIR__ . '/bootstrap5.php';" in php
+    assert 'target="_blank" rel="noopener noreferrer"' in php  # never navigate away from a burnt paste
     assert "{{" not in php
 
 
@@ -67,6 +68,9 @@ def test_privatebin_template_links_the_explainer():
         ("paste_url", "https://secrets.example.org"),
         ("explainer_url", "https://apps.example.org/secrets/' onclick='x"),
         ("explainer_url", "javascript:alert(1)"),
+        ("explainer_url", "https://apps.example.org/secrets/\n"),
+        ("paste_url", "https://../"),
+        ("paste_url", "https://localhost/"),
     ],
 )
 def test_unsafe_urls_are_refused(field, value):
