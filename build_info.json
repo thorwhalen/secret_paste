@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "built_at": "2026-11-30T10:35:25Z",
+  "package": {
+    "name": "secret_paste",
+    "version": "0.0.3",
+    "display_name": "secret_paste",
+    "source": "pyproject.toml"
+  },
+  "git": {
+    "available": true,
+    "commit": "e3518493338f44fe222e3cf75df1f144ea8dcbbf",
+    "short_commit": "e351849",
+    "branch": "main",
+    "tags": [],
+    "dirty": false,
+    "remote_url": "https://github.com/thorwhalen/secret_paste",
+    "commit_url": "https://github.com/thorwhalen/secret_paste/commit/e3518493338f44fe222e3cf75df1f144ea8dcbbf",
+    "error": null
+  },
+  "ci": {
+    "provider": "github",
+    "repository": "thorwhalen/secret_paste",
+    "sha": "e3518493338f44fe222e3cf75df1f144ea8dcbbf",
+    "sha_in_history": true,
+    "ref": "refs/heads/main",
+    "ref_name": "main",
+    "run_id": "46401203980",
+    "run_url": "https://github.com/thorwhalen/secret_paste/actions/runs/46401203980",
+    "server_url": "https://github.com"
+  },
+  "tools": {
+    "epythet": "0.2.25",
+    "sphinx": "9.1.1",
+    "docutils": "0.22.4",
+    "python": "3.12.16"
+  },
+  "config": {
+    "theme": "auto",
+    "html_theme": "sphinxawesome_theme",
+    "accent": "#783b83",
+    "mode": "auto",
+    "api_generator": "autosummary",
+    "ignore": [
+      "tests/",
+      "scrap/",
+      "examples/"
+    ],
+    "agent_outputs": true,
+    "aggregates": [
+      "md"
+    ],
+    "ai_artifacts": true,
+    "provenance": true,
+    "docs_dir": "docsrc"
+  },
+  "site": {
+    "modules_documented": 1,
+    "objects_documented": 4
+  },
+  "pypi": {
+    "checked": true,
+    "latest": null,
+    "relation": "unknown",
+    "error": null
+  },
+  "reproduce": "git clone https://github.com/thorwhalen/secret_paste && cd secret_paste\ngit checkout e3518493338f44fe222e3cf75df1f144ea8dcbbf\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "warnings": [],
+  "alignment": {
+    "aligned": true,
+    "notes": []
+  }
+}

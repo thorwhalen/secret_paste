@@ -1,0 +1,19 @@
+# secret_paste
+
+> The explainer and the paste-page link around a self-hosted, zero-knowledge secret paste (PrivateBin), rendered per site from one source
+
+
+## Pages
+
+- [secret_paste](index.html.md): The pages around a self-hosted, zero-knowledge secret paste (PrivateBin), rendered per site from one...
+- [API reference](api.html.md): | &#96;secret_paste&#96;   | The pages around a self-hosted, zero-knowledge secret paste (PrivateBin), from ...
+- [secret_paste](_autosummary/secret_paste.html.md): The pages around a self-hosted, zero-knowledge secret paste (PrivateBin), from one source.
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-11-30 10:35 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+
+## Optional
+
+- [secret_paste.md](secret_paste.md): Complete documentation in a single file.
+
+## Build
+
+- [build_info.json](build_info.json): build provenance (commit, version, tool versions, whether the docs match the package)

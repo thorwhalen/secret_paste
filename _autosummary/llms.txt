@@ -1,0 +1,12 @@
+# secret_paste
+
+> The explainer and the paste-page link around a self-hosted, zero-knowledge secret paste (PrivateBin), rendered per site from one source
+
+
+## Pages in this subsection
+
+- [secret_paste](secret_paste.html.md): The pages around a self-hosted, zero-knowledge secret paste (PrivateBin), from one source.
+
+## Optional
+
+- [Top-level llms.txt](../llms.txt): Complete documentation index.
