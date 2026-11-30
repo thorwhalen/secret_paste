@@ -1,0 +1,25 @@
+<?php
+/*
+ * A PrivateBin template that is upstream's bootstrap5 template plus one link near the top:
+ * "How this works", to the explainer page. Rendered by secret_paste; do not edit the copy
+ * a platform installs, edit secret_paste/data/secretpaste.php and re-render.
+ *
+ * Install it read-only next to upstream's template (/srv/tpl/secretpaste.php in the
+ * privatebin/nginx-fpm-alpine image) and set `template = "secretpaste"` in conf.php.
+ * It includes upstream's file and inserts the link after the first anchor below, so an
+ * image bump keeps upstream's page as it is. If upstream renames the anchor, the page
+ * is served unchanged (no link) rather than broken; secret_paste's check catches that.
+ *
+ * Bootstrap classes only: PrivateBin's CSP allows no inline style or script.
+ */
+ob_start();
+include __DIR__ . '/bootstrap5.php';
+$secretPastePage = (string) ob_get_clean();
+$secretPasteAnchor = '<section class="container-fluid mt-2">';
+$secretPasteLink = '<p id="secretpaste-howto" class="alert alert-secondary py-2 mb-2">'
+    . '<a class="alert-link" href="{{explainer_url}}">How this works, and what it cannot protect &rarr;</a>'
+    . '</p>';
+$secretPasteAt = strpos($secretPastePage, $secretPasteAnchor);
+echo $secretPasteAt === false
+    ? $secretPastePage
+    : substr_replace($secretPastePage, $secretPasteAnchor . $secretPasteLink, $secretPasteAt, strlen($secretPasteAnchor));

@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "secret_paste"
+version = "0.0.1"
+description = "The explainer and the paste-page link around a self-hosted, zero-knowledge secret paste (PrivateBin), rendered per site from one source"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+keywords = ["privatebin", "pastebin", "zero-knowledge", "secrets", "encryption", "explainer"]
+authors = [{ name = "Thor Whalen" }]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/thorwhalen/secret_paste"
+Repository = "https://github.com/thorwhalen/secret_paste"
+
+[project.scripts]
+secret-paste = "secret_paste.__main__:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["secret_paste"]
+
+[tool.hatch.build.targets.sdist]
+include = ["secret_paste", "tests", "README.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+addopts = "--doctest-modules"
+testpaths = ["secret_paste", "tests"]

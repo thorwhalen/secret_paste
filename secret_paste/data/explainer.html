@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share a secret — how it works</title>
+<meta name="description" content="A secret paste where the server stores only ciphertext and the key lives in the link's #fragment. How it works, a live demo, and what it cannot protect.">
+<meta name="theme-color" content="#0f766e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Share a secret — how it works">
+<meta property="og:description" content="The server holds a locked box. The key never reaches it. A visual explanation, a live demo, and an honest threat model.">
+{{social_card_html}}
+<style>
+:root {
+  --bg: #f6f8f7; --surface: #ffffff; --ink: #14201e; --muted: #50625f; --line: #d5dfdc;
+  --teal: #0f766e; --teal-soft: #d9f0ec; --amber: #b45309; --amber-soft: #fdf0d2; --gold: #f2b01e;
+  --red: #b42318; --red-soft: #fde8e6; --green: #17713b; --green-soft: #def5e6;
+  --slate: #475569; --slate-soft: #e6eaee; --code: #0b1f1c; --code-ink: #cfeee8;
+  --radius: 14px; --btn-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1413; --surface: #121c1b; --ink: #e6f0ee; --muted: #9db3af; --line: #26403c;
+    --teal: #3dc2b3; --teal-soft: #12302c; --amber: #f5b25a; --amber-soft: #33270f; --gold: #f2b01e;
+    --red: #ff8a7e; --red-soft: #3a1714; --green: #6fd694; --green-soft: #12301f;
+    --slate: #a9b8c8; --slate-soft: #1b2733; --code: #070d0c; --code-ink: #bfe9e1; --btn-ink: #04201c;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1413; --surface: #121c1b; --ink: #e6f0ee; --muted: #9db3af; --line: #26403c;
+  --teal: #3dc2b3; --teal-soft: #12302c; --amber: #f5b25a; --amber-soft: #33270f; --gold: #f2b01e;
+  --red: #ff8a7e; --red-soft: #3a1714; --green: #6fd694; --green-soft: #12301f;
+  --slate: #a9b8c8; --slate-soft: #1b2733; --code: #070d0c; --code-ink: #bfe9e1; --btn-ink: #04201c;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+main { max-width: 860px; margin: 0 auto; padding: 0 16px 64px; }
+a { color: var(--teal); text-underline-offset: 3px; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; }
+h2 { font-size: 1.55rem; margin-top: 0; }
+h3 { font-size: 1.1rem; }
+p { margin: 0 0 1em; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+section { margin-top: 56px; }
+.kicker { text-transform: uppercase; letter-spacing: .09em; font-size: .78rem; font-weight: 700; color: var(--teal); margin-bottom: 6px; }
+.lede { color: var(--muted); font-size: 1.08rem; max-width: 62ch; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--teal);
+  background: var(--teal); color: var(--btn-ink); font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
+}
+.btn.ghost { background: transparent; color: var(--teal); }
+.btn.small { min-height: 44px; padding: 0 16px; }
+.btn:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+
+/* hero */
+.hero { padding: 44px 0 8px; }
+.hero h1 { font-size: clamp(2rem, 6.2vw, 3.1rem); letter-spacing: -.02em; }
+.hero h1 em { font-style: normal; color: var(--teal); }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.premise {
+  margin-top: 26px; background: var(--amber-soft); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
+  border-radius: var(--radius); padding: 14px 18px; font-size: .98rem;
+}
+.premise strong { color: var(--amber); }
+
+/* diagram */
+.stage { padding: 12px; }
+.stage svg { display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto; }
+.stage .item { transition: transform .9s cubic-bezier(.6,.05,.25,1), opacity .5s ease; }
+@media (prefers-reduced-motion: reduce) { .stage .item { transition: none; } }
+.band-sender, .band-recip { fill: var(--teal-soft); stroke: var(--teal); }
+.band-server { fill: var(--slate-soft); stroke: var(--slate); }
+.band-label { font: 700 15px system-ui, sans-serif; letter-spacing: .06em; fill: var(--muted); }
+.svg-ink { fill: var(--ink); } .svg-muted { fill: var(--muted); }
+.lane { stroke: var(--amber); stroke-width: 3; stroke-dasharray: 3 9; stroke-linecap: round; fill: none; }
+.lane-label { font: 600 15px system-ui, sans-serif; fill: var(--amber); }
+.srv-say { font: 600 17px system-ui, sans-serif; fill: var(--ink); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 4px; }
+.dots { display: flex; gap: 2px; }
+.dot { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; padding: 0; }
+.dot i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); display: block; transition: background .2s, transform .2s; }
+.dot[aria-current="step"] i { background: var(--teal); transform: scale(1.35); }
+.caption { min-height: 6.4em; text-align: center; max-width: 54ch; margin: 6px auto 0; }
+.caption b { display: block; font-size: 1.15rem; margin-bottom: 2px; }
+
+/* demo */
+textarea {
+  width: 100%; min-height: 84px; resize: vertical; padding: 12px 14px; font: inherit; font-size: 16px;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
+}
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.out { display: grid; gap: 14px; margin-top: 8px; }
+.tag { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.tag.server { color: var(--slate); } .tag.link { color: var(--amber); } .tag.result { color: var(--teal); }
+pre.blob {
+  margin: 0; padding: 12px 14px; background: var(--code); color: var(--code-ink); border-radius: 10px;
+  overflow-wrap: anywhere; white-space: pre-wrap; word-break: break-all; font-size: .85rem; line-height: 1.5;
+}
+pre.blob .k { color: #f2b01e; } pre.blob .id { color: #8fd3ff; } pre.blob .dim { color: #7c9a95; }
+.verdict { padding: 12px 14px; border-radius: 10px; font-weight: 600; }
+.verdict.ok { background: var(--green-soft); color: var(--green); }
+.verdict.bad { background: var(--red-soft); color: var(--red); }
+.fine { color: var(--muted); font-size: .9rem; }
+
+/* url anatomy */
+.url { font-size: clamp(.82rem, 3.2vw, 1.15rem); word-break: break-all; line-height: 1.9; padding: 18px; background: var(--code); color: #cfeee8; border-radius: var(--radius); }
+.url .a { color: #9fb6b1; } .url .i { color: #8fd3ff; border-bottom: 2px solid #8fd3ff; }
+.url .h { color: #f2b01e; } .url .kk { color: #f2b01e; background: rgba(242,176,30,.14); border-bottom: 2px solid #f2b01e; padding: 0 2px; }
+.legend { display: grid; gap: 10px; margin-top: 14px; }
+.legend div { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: start; }
+.legend i { width: 14px; height: 14px; border-radius: 4px; margin-top: 6px; }
+
+/* sees vs holds */
+.three { display: grid; gap: 14px; }
+@media (min-width: 720px) { .three { grid-template-columns: repeat(3, 1fr); } }
+.three .card h3 { display: flex; gap: 8px; align-items: center; }
+.three ul { margin: 0; padding-left: 1.1em; } .three li { margin-bottom: .35em; }
+.three .server { border-top: 5px solid var(--slate); } .three .link { border-top: 5px solid var(--amber); } .three .both { border-top: 5px solid var(--teal); }
+
+/* threat model */
+.threats { display: grid; gap: 12px; }
+.threat { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
+.threat .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 1.2rem; }
+.threat.ok .ic { background: var(--green-soft); color: var(--green); }
+.threat.part .ic { background: var(--amber-soft); color: var(--amber); }
+.threat.no .ic { background: var(--red-soft); color: var(--red); }
+.threat h3 { margin: 0 0 2px; font-size: 1.02rem; } .threat p { margin: 0; color: var(--muted); font-size: .96rem; }
+.threat .verdict-tag { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
+.threat.ok .verdict-tag { color: var(--green); } .threat.part .verdict-tag { color: var(--amber); } .threat.no .verdict-tag { color: var(--red); }
+.limits { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.limits span { background: var(--slate-soft); color: var(--ink); padding: 6px 12px; border-radius: 999px; font-size: .9rem; }
+.honest { border-left: 5px solid var(--red); }
+
+/* links */
+.links { display: grid; gap: 10px; padding: 0; list-style: none; margin: 0; }
+@media (min-width: 720px) { .links { grid-template-columns: 1fr 1fr; } }
+.links li a { display: block; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-decoration: none; min-height: 44px; }
+.links li a b { display: block; color: var(--ink); } .links li a span { color: var(--muted); font-size: .9rem; }
+.links li a:hover { border-color: var(--teal); }
+footer { margin-top: 56px; color: var(--muted); font-size: .92rem; border-top: 1px solid var(--line); padding-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <div class="kicker">{{kicker}}</div>
+  <h1>The server holds a locked box.<br><em>The key never reaches it.</em></h1>
+  <p class="lede">Need to send a password, an API token or a recovery code? Don't put it in a chat that lives forever. Paste it here: your browser locks it, the server stores the locked box, and only the link you share can open it — once.</p>
+  <div class="cta">
+    <a class="btn primary" href="{{paste_url}}">Share a secret →</a>
+    <a class="btn ghost" href="#how">See how it works</a>
+    <a class="btn ghost" href="#threats">What it can't protect</a>
+  </div>
+  <p class="premise"><strong>Is nothing stored?</strong> Not quite, and it matters. The server <em>does</em> store something: the <b>ciphertext</b>, until it expires or is opened once. It just can't read it. That is why <em>reading</em> can be open to anyone — and why the real risks are abuse and a tampered page, not a database leak. Both are covered below.</p>
+</header>
+
+<section id="how" aria-labelledby="how-h">
+  <div class="kicker">The idea in six steps</div>
+  <h2 id="how-h">Watch a secret travel</h2>
+  <div class="card stage">
+    <svg id="flow" viewBox="0 0 640 640" role="img" aria-labelledby="flow-t flow-d">
+      <title id="flow-t">How a secret travels</title>
+      <desc id="flow-d">The sender's browser encrypts the secret and sends only the locked box to the server. The key travels separately in the link. The recipient's browser fetches the box and unlocks it locally.</desc>
+      <!-- bands -->
+      <rect class="band-sender" x="20" y="20" width="600" height="170" rx="16" stroke-width="2"/>
+      <text class="band-label" x="40" y="48">SENDER'S BROWSER</text>
+      <rect class="band-server" x="20" y="235" width="480" height="170" rx="16" stroke-width="2"/>
+      <text class="band-label" x="40" y="263">THE SERVER</text>
+      <rect class="band-recip" x="20" y="450" width="600" height="170" rx="16" stroke-width="2"/>
+      <text class="band-label" x="40" y="478">RECIPIENT'S BROWSER</text>
+      <!-- the link lane -->
+      <path class="lane" d="M560 190 V450"/>
+      <text class="lane-label" transform="translate(590 320) rotate(90)" text-anchor="middle">the link, via chat or email</text>
+            <!-- what the server says -->
+      <text id="srv" class="srv-say" x="212" y="318">Waiting…</text>
+      <text id="srv2" class="svg-muted" font-size="14" x="212" y="344"></text>
+
+      <!-- items; positions are set by script -->
+      <g id="note" class="item">
+        <rect x="-72" y="-34" width="144" height="68" rx="8" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+        <text x="0" y="-10" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="18" font-weight="700" fill="#4a2a05">hunter2</text>
+        <text x="0" y="10" text-anchor="middle" font-size="12" fill="#7a4a10">the secret,</text>
+        <text x="0" y="25" text-anchor="middle" font-size="12" fill="#7a4a10">in plain words</text>
+      </g>
+      <g id="box" class="item">
+        <rect x="-70" y="-38" width="140" height="76" rx="12" fill="#0f766e" stroke="#064e48" stroke-width="2"/>
+        <text x="0" y="-12" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" fill="#a7f3e8">x9Fq·2Lm0·Zr8…</text>
+        <g transform="translate(0 14)"><rect x="-13" y="-4" width="26" height="20" rx="4" fill="#fbbf24"/><path d="M-8 -4 V-9 a8 8 0 0 1 16 0 V-4" fill="none" stroke="#f1f5f9" stroke-width="3.5" stroke-linecap="round"/></g>
+      </g>
+      <g id="key" class="item">
+        <rect x="-62" y="-24" width="124" height="48" rx="24" fill="#fff7e0" stroke="#f2b01e" stroke-width="3"/>
+        <g transform="translate(-40 0)"><circle r="9" fill="none" stroke="#b45309" stroke-width="4"/><path d="M9 0 H30 M22 0 V8 M29 0 V6" stroke="#b45309" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+        <text x="22" y="5" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" fill="#7a4a10" text-anchor="middle">#key</text>
+      </g>
+      <text id="keynote" class="svg-muted" font-size="14" x="330" y="168" text-anchor="middle"></text>
+    </svg>
+    <div class="controls" role="group" aria-label="Diagram steps">
+      <button class="btn ghost small" id="prev" type="button">← Back</button>
+      <div class="dots" id="dots"></div>
+      <button class="btn small" id="next" type="button">Next →</button>
+      <button class="btn ghost small" id="play" type="button" aria-pressed="false">▶ Play</button>
+    </div>
+    <div class="caption" id="caption" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="demo" aria-labelledby="demo-h">
+  <div class="kicker">Try it, for real</div>
+  <h2 id="demo-h">Lock something in this page</h2>
+  <p class="lede">This uses your browser's built-in encryption (Web Crypto, AES-256-GCM) right here. Nothing you type is sent anywhere — open your browser's network tab to check.</p>
+  <div class="card">
+    <label for="demo-text"><b>A pretend secret</b></label>
+    <textarea id="demo-text" spellcheck="false">The wifi password is correct-horse-battery-staple</textarea>
+    <div class="row">
+      <button class="btn small" id="demo-lock" type="button">Lock it</button>
+      <button class="btn ghost small" id="demo-right" type="button" disabled>Open with the link's key</button>
+      <button class="btn ghost small" id="demo-wrong" type="button" disabled>Try a wrong key</button>
+    </div>
+    <div class="out" id="demo-out" hidden>
+      <div><div class="tag server">The server would receive</div><pre class="blob" id="demo-server"></pre></div>
+      <div><div class="tag link">The link would be</div><pre class="blob" id="demo-link"></pre></div>
+      <div id="demo-result" hidden><div class="tag result">Result</div><div class="verdict" id="demo-verdict"></div></div>
+    </div>
+    <p class="fine" id="demo-nosupport" hidden>This browser has no Web Crypto here (it needs https). The real service won't work in it either.</p>
+    <p class="fine">Simplified: PrivateBin also compresses the text and derives the working key through PBKDF2 (100,000 rounds), and can add an optional password. The shape is the same.</p>
+  </div>
+</section>
+
+<section aria-labelledby="url-h">
+  <div class="kicker">Why the key can't leak to the server</div>
+  <h2 id="url-h">The two halves of a link</h2>
+  <p class="lede">A link has a part your browser sends and a part it keeps. The part after <code>#</code> — the <em>fragment</em> — is never put in the HTTP request. That is the whole trick.</p>
+  <div class="url mono" aria-label="Example secret link"><span class="a">{{paste_url}}</span><span class="a">?</span><span class="i">8f3a1c9d2b7e4a60</span><span class="h">#</span><span class="kk">5ZkQ3vNfT9xLmB2cR7aYwE4pHs8dGuJ6tKn1VeXq</span></div>
+  <div class="legend">
+    <div><i style="background:#9fb6b1"></i><span><b>Address</b> — goes to the server, as it must for the page to load.</span></div>
+    <div><i style="background:#8fd3ff"></i><span><b>Paste id</b> — goes to the server. It's the name of the locked box on its shelf. Useless without the key.</span></div>
+    <div><i style="background:#f2b01e"></i><span><b>Key after <code>#</code></b> — stays in the browser. It is read by the page's JavaScript to unlock the box, and never travels.</span></div>
+  </div>
+  <h3 style="margin-top:22px">What the server literally receives when you open that link</h3>
+  <div class="url mono" style="font-size:.92rem;line-height:1.6">GET {{paste_path}}?<span class="i">8f3a1c9d2b7e4a60</span> HTTP/2<br>Host: {{paste_host}}<br><span class="a">(no key anywhere in the request)</span></div>
+  <p class="fine" style="margin-top:12px">This is specified in <a href="https://www.rfc-editor.org/rfc/rfc3986#section-3.5">RFC 3986 §3.5</a> and described on <a href="https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment">MDN</a>. Browsers do not send the fragment in requests or in the <code>Referer</code> header, so it doesn't reach server logs either.</p>
+</section>
+
+<section aria-labelledby="see-h">
+  <div class="kicker">Who knows what</div>
+  <h2 id="see-h">What the server sees, and what the link holds</h2>
+  <div class="three">
+    <div class="card server"><h3>The server sees</h3><ul>
+      <li>That a paste exists, and its id</li>
+      <li>The ciphertext (random-looking bytes)</li>
+      <li>Roughly how big it is</li>
+      <li>When it was made, and when it's read</li>
+      <li>The IP address of whoever connects (the paste service keeps no request log)</li></ul></div>
+    <div class="card link"><h3>The link holds</h3><ul>
+      <li>The paste id (which box)</li>
+      <li>The key after <code>#</code> (how to open it)</li>
+      <li>Nothing else: no words, no username</li></ul>
+      <p class="fine" style="margin-top:10px">Anyone with the <em>whole</em> link can read the secret. Treat the link as the secret.</p></div>
+    <div class="card both"><h3>Half is useless</h3><ul>
+      <li>Server without the key: a box it can't open</li>
+      <li>Key without the box: nothing to open</li>
+      <li>Optional password: a second lock, shared another way</li></ul></div>
+  </div>
+</section>
+
+<section id="threats" aria-labelledby="threat-h">
+  <div class="kicker">Threat model</div>
+  <h2 id="threat-h">What it protects, and what it can't</h2>
+  <div class="threats">
+    <div class="threat ok"><div class="ic">✓</div><div><div class="verdict-tag">Protected</div><h3>The server's disk, backups or database leak</h3><p>An attacker gets locked boxes and no keys. AES-256-GCM is also tamper-evident: a changed box simply fails to open.</p></div></div>
+    <div class="threat ok"><div class="ic">✓</div><div><div class="verdict-tag">Protected</div><h3>Web-server and proxy logs</h3><p>They contain the paste id, never the key, because the fragment is never sent.</p></div></div>
+    <div class="threat ok"><div class="ic">✓</div><div><div class="verdict-tag">Protected</div><h3>{{operator_title}}</h3><p>{{operator_can_see}}</p></div></div>
+    <div class="threat part"><div class="ic">~</div><div><div class="verdict-tag">Partly</div><h3>The link being intercepted in transit</h3><p>Whoever sees the whole link can open it. Burn-after-reading, on by default, turns that into <em>detection</em>: if you open it and it's gone, someone else did. Send the optional password through a different channel for a real second factor.</p></div></div>
+    <div class="threat part"><div class="ic">~</div><div><div class="verdict-tag">Partly</div><h3>Chat apps that preview links</h3><p>Preview bots fetch URLs. A burn-after-reading paste asks “Yes, see it” first, so a bot can't burn it — and the bot never gets the key anyway.</p></div></div>
+    <div class="threat part"><div class="ic">~</div><div><div class="verdict-tag">Exposed</div><h3>Metadata</h3><p>When a paste was created, its size, and the IP addresses that connected are visible to the server. The content is not.</p></div></div>
+    <div class="threat no honest"><div class="ic">✕</div><div><div class="verdict-tag">Not protected — read this one</div><h3>A compromised server serving malicious JavaScript</h3><p>The code that encrypts is delivered by the same server, every visit. An attacker who controls the server could ship a page that copies your secret <em>before</em> it is encrypted. “Zero-knowledge” holds only while the server is honest about the page it serves. What reduces the risk here: the stock, unmodified PrivateBin image, pinned by digest so it can't change on its own; a strict Content-Security-Policy; a read-only container with no extra privileges. What it can't remove: you are trusting this server to serve the right page. For secrets whose loss would be severe, use software you install and verify yourself (Signal, <code>age</code>, GPG).</p></div></div>
+    <div class="threat part"><div class="ic">+</div><div><div class="verdict-tag">Narrowed, not removed</div><h3>Injected script and tampered files: CSP and SRI</h3><p>Both are left at PrivateBin's strict defaults, with no relaxations. The <b>Content-Security-Policy</b> allows scripts only from the page's own origin: no inline script, and no <code>eval</code> (the one exception is WebAssembly compilation, which the page's compression needs). It also forbids framing and form posts, so an injected snippet in an attacker's markup can't run. It does <em>not</em> stop script that is already part of the page from sending data elsewhere, because the page may connect to any address. <b>Subresource Integrity</b> pins a hash for every script file, so a file swapped or corrupted in transit or in a cache is refused by the browser. Neither helps if the server itself serves a new page with new hashes, which is the card above.</p></div></div>
+    <div class="threat no"><div class="ic">✕</div><div><div class="verdict-tag">Not protected</div><h3>Your device, or the recipient's</h3><p>Malware, a shoulder-surfer, or a screenshot defeats any encryption in transit.</p></div></div>
+  </div>
+  <h3 style="margin-top:26px">Who can create, who can read</h3>
+  <p><b>Opening a link needs no account</b>, so a recipient never has to sign up. <b>Creating a paste needs {{signin_phrase}}</b>: the site's edge checks your session before it lets any write reach the service. That closes the main abuse door, since an open pastebin is free storage for anyone. It does not change what the server can read, which is still nothing. Anyone without a sign-in who wants to send you a secret can't use this; ask for a link instead.</p>
+  <p>The service is also bounded, as a second line:</p>
+  <div class="limits"><span>256 KB per paste</span><span>text only, no uploads</span><span>expires within 1 week (default 1 day)</span><span>1 paste per 30 s per network address</span><span>burn after reading by default</span></div>
+</section>
+
+<section aria-labelledby="habits-h">
+  <div class="kicker">Using it well</div>
+  <h2 id="habits-h">Four habits</h2>
+  <div class="three" style="grid-template-columns:1fr">
+    <div class="card"><b>1. Keep burn-after-reading on.</b> A secret read once is a secret that can't be read twice by someone else.</div>
+    <div class="card"><b>2. Shortest expiry that works.</b> An unopened paste you forgot about is a liability; let it expire in an hour or a day.</div>
+    <div class="card"><b>3. Use the password for anything serious.</b> Send the link in one channel and the password in another.</div>
+    <div class="card"><b>4. Rotate what you shared.</b> A shared password is only as private as the recipient's device. Change it after.</div>
+  </div>
+  <div class="cta"><a class="btn primary" href="{{paste_url}}">Share a secret →</a></div>
+</section>
+
+<section aria-labelledby="more-h">
+  <div class="kicker">Go deeper</div>
+  <h2 id="more-h">Read the primary sources</h2>
+  <ul class="links">
+    <li><a href="https://privatebin.info/"><b>PrivateBin</b><span>The project behind this service</span></a></li>
+    <li><a href="https://github.com/PrivateBin/PrivateBin"><b>PrivateBin on GitHub</b><span>Source code, releases, issues</span></a></li>
+    <li><a href="https://github.com/PrivateBin/PrivateBin/wiki/FAQ"><b>PrivateBin FAQ</b><span>Security model and common questions</span></a></li>
+    <li><a href="https://github.com/PrivateBin/PrivateBin/wiki"><b>PrivateBin wiki</b><span>Configuration, hardening, operation</span></a></li>
+    <li><a href="https://privatebin.info/reports/zerobin-audit.html"><b>The 2014 ZeroBin security audit</b><span>An independent audit of PrivateBin's ancestor, and what was fixed after it</span></a></li>
+    <li><a href="https://privatebin.info/category/reports.html"><b>PrivateBin's published vulnerability reports</b><span>Past issues, disclosed openly</span></a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment"><b>MDN: the URL fragment</b><span>Why the part after # stays in the browser</span></a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt"><b>MDN: Web Crypto, AES-GCM</b><span>The encryption primitive in your browser</span></a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API"><b>MDN: Web Crypto API</b><span>The whole API, and when it is available</span></a></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc3986#section-3.5"><b>RFC 3986 §3.5: Fragment</b><span>The specification</span></a></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"><b>OWASP: Cryptographic Storage</b><span>Cheat sheet on how to encrypt stored data</span></a></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"><b>OWASP: Secrets Management</b><span>Where secrets should and shouldn't live</span></a></li>
+  </ul>
+  <p class="fine" style="margin-top:14px">{{we_looked}} for a recent independent audit of current PrivateBin and did not find one; the links above are what is public. Judge accordingly.</p>
+</section>
+
+<footer>
+  <p>Run by {{operator}} on {{site}}. The service is the official, unmodified PrivateBin container image (pinned by digest), on its own address ({{paste_host}}, so it shares no origin with the other tools on {{site}}), listening only on the server's loopback behind the site's HTTPS edge. This page loads nothing from other sites. <a href="{{paste_url}}">Share a secret →</a></p>
+</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- the flow diagram: one table of where each item is at each step ---------- */
+  var HIDE = { o: 0 };
+  var STEPS = [
+    { t: "Your secret, in plain words", d: "You type it into the page. So far it exists only in your browser.",
+      note: { x: 120, y: 125, o: 1 }, box: { x: 120, y: 125, o: 0 }, key: { x: 330, y: 125, o: 0 },
+      srv: "Waiting…", srv2: "", kn: "" },
+    { t: "Your browser makes a random key", d: "256 random bits, made on your device just now. Nobody else has ever seen this key.",
+      note: { x: 120, y: 125, o: 1 }, box: { x: 120, y: 125, o: 0 }, key: { x: 330, y: 125, o: 1 },
+      srv: "Waiting…", srv2: "", kn: "" },
+    { t: "It locks the secret with that key", d: "AES-256-GCM scrambles the words into a locked box. Without the key it is noise; with a single changed bit it won't open at all.",
+      note: { x: 120, y: 125, o: 0 }, box: { x: 120, y: 125, o: 1 }, key: { x: 330, y: 125, o: 1 },
+      srv: "Waiting…", srv2: "", kn: "" },
+    { t: "Only the locked box is sent to the server", d: "The key is not in the request. The server shelves the box under a random id and has no way to open it.",
+      note: { x: 120, y: 125, o: 0 }, box: { x: 120, y: 320, o: 1 }, key: { x: 330, y: 125, o: 1 },
+      srv: "I'm holding a locked box.", srv2: "I can't open it: no key.", kn: "" },
+    { t: "The key rides in the link, by a different road", d: "You share the link with the person: address + paste id + #key. The key goes by chat or email, never through this server.",
+      note: { x: 120, y: 125, o: 0 }, box: { x: 120, y: 320, o: 1 }, key: { x: 535, y: 150, o: 1 },
+      srv: "Still just a locked box.", srv2: "No key. Ever.", kn: "" },
+    { t: "They open the link: the box comes down, the server forgets it", d: "Their browser asks for the box by its id. The server hands it over and, because it's burn-after-reading, deletes it.",
+      note: { x: 120, y: 125, o: 0 }, box: { x: 120, y: 535, o: 1 }, key: { x: 535, y: 535, o: 1 },
+      srv: "Handed over, and deleted.", srv2: "The shelf is empty.", kn: "" },
+    { t: "Their browser unlocks it, locally", d: "The page reads the key from the #fragment, opens the box on their device, and shows the words. The server never saw the key, or the words.",
+      note: { x: 120, y: 535, o: 1 }, box: { x: 120, y: 535, o: 0 }, key: { x: 330, y: 535, o: 1 },
+      srv: "I never knew what it said.", srv2: "Empty: burned after one read.", kn: "" }
+  ];
+  var ids = ["note", "box", "key"];
+  var els = {}; ids.forEach(function (i) { els[i] = document.getElementById(i); });
+  var srv = document.getElementById("srv"), srv2 = document.getElementById("srv2");
+  var caption = document.getElementById("caption"), dotsBox = document.getElementById("dots");
+  var cur = 0, timer = null, dots = [];
+
+  function place(el, p) { el.style.transform = "translate(" + p.x + "px," + p.y + "px)"; el.style.opacity = p.o; }
+  function show(n) {
+    cur = Math.max(0, Math.min(STEPS.length - 1, n));
+    var s = STEPS[cur];
+    ids.forEach(function (i) { place(els[i], s[i]); });
+    srv.textContent = s.srv; srv2.textContent = s.srv2;
+    caption.innerHTML = "";
+    var b = document.createElement("b"); b.textContent = (cur + 1) + ". " + s.t;
+    var p = document.createElement("span"); p.textContent = s.d;
+    caption.appendChild(b); caption.appendChild(p);
+    dots.forEach(function (d, i) { if (i === cur) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current"); });
+    document.getElementById("prev").disabled = cur === 0;
+    document.getElementById("next").disabled = cur === STEPS.length - 1;
+  }
+  STEPS.forEach(function (_, i) {
+    var d = document.createElement("button");
+    d.type = "button"; d.className = "dot"; d.setAttribute("aria-label", "Step " + (i + 1));
+    d.innerHTML = "<i></i>"; d.addEventListener("click", function () { stop(); show(i); });
+    dotsBox.appendChild(d); dots.push(d);
+  });
+  var playBtn = document.getElementById("play");
+  function stop() { if (timer) { clearInterval(timer); timer = null; } playBtn.textContent = "▶ Play"; playBtn.setAttribute("aria-pressed", "false"); }
+  function start() {
+    if (cur === STEPS.length - 1) show(0);
+    playBtn.textContent = "❚❚ Pause"; playBtn.setAttribute("aria-pressed", "true");
+    timer = setInterval(function () { if (cur >= STEPS.length - 1) stop(); else show(cur + 1); }, 3600);
+  }
+  playBtn.addEventListener("click", function () { timer ? stop() : start(); });
+  document.getElementById("prev").addEventListener("click", function () { stop(); show(cur - 1); });
+  document.getElementById("next").addEventListener("click", function () { stop(); show(cur + 1); });
+  show(0);
+  // Play once when the diagram first scrolls into view (never with reduced motion).
+  if (!reduce && "IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) { io.disconnect(); if (cur === 0) start(); }
+    }, { threshold: 0.6 });
+    io.observe(document.getElementById("flow"));
+  }
+
+  /* ---------- the live demo: real AES-256-GCM, entirely in this tab ---------- */
+  var subtle = window.crypto && window.crypto.subtle;
+  var lockBtn = document.getElementById("demo-lock"), rightBtn = document.getElementById("demo-right"), wrongBtn = document.getElementById("demo-wrong");
+  if (!subtle) { document.getElementById("demo-nosupport").hidden = false; lockBtn.disabled = true; }
+  function b64u(buf) {
+    var s = ""; new Uint8Array(buf).forEach(function (c) { s += String.fromCharCode(c); });
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function esc(t) { return t.replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+  var state = null;
+  function verdict(ok, text) {
+    document.getElementById("demo-result").hidden = false;
+    var v = document.getElementById("demo-verdict"); v.className = "verdict " + (ok ? "ok" : "bad"); v.textContent = text;
+  }
+  lockBtn.addEventListener("click", async function () {
+    var text = document.getElementById("demo-text").value || " ";
+    var key = await subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var ct = await subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(text));
+    var raw = await subtle.exportKey("raw", key);
+    var pasteId = b64u(crypto.getRandomValues(new Uint8Array(8)));
+    state = { key: key, iv: iv, ct: ct, text: text };
+    document.getElementById("demo-out").hidden = false;
+    document.getElementById("demo-result").hidden = true;
+    document.getElementById("demo-server").innerHTML =
+      '<span class="dim">id  </span>' + esc(pasteId) + '\n<span class="dim">iv  </span>' + esc(b64u(iv)) + '\n<span class="dim">box </span>' + esc(b64u(ct)) +
+      '\n\n<span class="dim">(no key. no words.)</span>';
+    document.getElementById("demo-link").innerHTML =
+      esc({{paste_url_js}}) + '?<span class="id">' + esc(pasteId) + '</span><span class="k">#' + esc(b64u(raw)) + '</span>';
+    rightBtn.disabled = false; wrongBtn.disabled = false;
+  });
+  rightBtn.addEventListener("click", async function () {
+    if (!state) return;
+    try {
+      var pt = await subtle.decrypt({ name: "AES-GCM", iv: state.iv }, state.key, state.ct);
+      verdict(true, "Opened with the key from the link: “" + new TextDecoder().decode(pt) + "”");
+    } catch (e) { verdict(false, "Could not open it."); }
+  });
+  wrongBtn.addEventListener("click", async function () {
+    if (!state) return;
+    var other = await subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    try { await subtle.decrypt({ name: "AES-GCM", iv: state.iv }, other, state.ct); verdict(true, "Unexpectedly opened."); }
+    catch (e) { verdict(false, "Wrong key: the box refuses to open and reveals nothing. This is all the server could ever do with it."); }
+  });
+})();
+</script>
+</body>
+</html>
