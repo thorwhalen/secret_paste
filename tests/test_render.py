@@ -23,6 +23,13 @@ def test_explainer_has_no_placeholder_left_and_no_external_load():
     assert not re.search(r"<link[^>]+stylesheet", page)
 
 
+def test_explainer_names_no_operator_but_the_site():
+    """A site's explainer names its own operator only: nothing in the template may name
+    this package's author or host (inoocq's copy is checked for exactly that)."""
+    page = render_explainer(Site(**SOLO)).lower()
+    assert "thorwhalen" not in page and "github.com/" not in page.replace("github.com/privatebin", "")
+
+
 def test_explainer_points_at_the_paste_host():
     page = render_explainer(Site(**SOLO))
     assert page.count('href="https://secrets.apps.example.org/"') >= 3
