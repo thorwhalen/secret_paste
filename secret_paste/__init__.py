@@ -102,7 +102,15 @@ def _explainer_values(site: Site) -> dict[str, str]:
     e = html.escape
     parts = urlsplit(site.paste_url)
     host = parts.hostname or ""
-    kicker = " · ".join(p for p in (site.brand, "Secret paste", host) if p)
+    path = parts.path or "/"
+    own_host = path == "/"
+    kicker = " · ".join(p for p in (site.brand, "Secret paste", host + ("" if own_host else path.rstrip("/"))) if p)
+    # Say "its own address" only when it is one: a paste under a path shares its origin.
+    address_clause = (
+        f"on its own address ({e(host)}, so it shares no origin with the other tools on {e(site.site)}), "
+        if own_host
+        else ""
+    )
     if site.og_image:
         social = (
             f'<meta property="og:image" content="{e(site.og_image)}">\n'
@@ -119,7 +127,8 @@ def _explainer_values(site: Site) -> dict[str, str]:
         "paste_url": e(site.paste_url),
         # A JS string literal inside an inline <script>: json, and no "</" can close it.
         "paste_url_js": json.dumps(site.paste_url).replace("</", "<\\/"),
-        "paste_path": e(parts.path or "/"),
+        "paste_path": e(path),
+        "address_clause": address_clause,
         "paste_host": e(host),
         "operator_title": "Me, the operator, being curious" if solo else "Us, the operators, being curious",
         "operator_can_see": (
